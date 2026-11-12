@@ -1,0 +1,2463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NavidadRural - Gestor Familiar de Casas Rurales</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Fraunces (Serif cálida) & Plus Jakarta Sans (Sans limpia) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['"Fraunces"', 'serif'],
+                    },
+                    colors: {
+                        forest: {
+                            50: '#f2f7f4',
+                            100: '#e0ede5',
+                            200: '#c3dbcd',
+                            600: '#2d6a4f',
+                            700: '#1b4332',
+                            800: '#132f23',
+                            900: '#0b1c15',
+                        },
+                        wood: {
+                            50: '#fbf8f4',
+                            100: '#f5ede2',
+                            200: '#ead8c3',
+                            500: '#9c6644',
+                            600: '#7f4f24',
+                            700: '#583101',
+                        },
+                        cranberry: {
+                            50: '#fdf2f2',
+                            100: '#fde3e3',
+                            600: '#9b2226',
+                            700: '#781619',
+                        },
+                        cream: '#fdfbf7',
+                        parchment: '#f4efe6'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #fdfbf7;
+            color: #1f2937;
+            background-image: radial-gradient(#e5dec9 0.75px, transparent 0.75px);
+            background-size: 24px 24px;
+        }
+        /* Scrollbar personalizada cálida */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f4efe6;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c3b299;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9c6644;
+        }
+        .tab-active {
+            background-color: #1b4332;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(27, 67, 50, 0.25);
+        }
+        .card-warm {
+            background-color: #ffffff;
+            border: 1px solid #ead8c3;
+            box-shadow: 0 4px 20px -2px rgba(127, 79, 36, 0.06);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-forest-600 selection:text-white">
+
+    <!-- Notificación Toast Flotante -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- CABECERA PRINCIPAL -->
+    <header class="bg-forest-800 text-white border-b-4 border-wood-500 sticky top-0 z-30 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <!-- Logo y Título -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-cranberry-600 flex items-center justify-center shadow-inner border border-white/20 shrink-0">
+                            <i data-lucide="trees" class="w-6 h-6 text-amber-200"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-tight text-amber-50">NavidadRural</h1>
+                                <span class="text-xs uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 font-semibold">Tradición Familiar</span>
+                            </div>
+                            <p class="text-xs text-forest-200 hidden sm:block">Coordinación de alojamiento, camas, bote común y menús navideños</p>
+                        </div>
+                    </div>
+                    <!-- Botón Reset Móvil -->
+                    <button onclick="openResetModal()" title="Restaurar datos de ejemplo" class="md:hidden p-2 rounded-xl bg-forest-700 hover:bg-forest-600 text-forest-100">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Selector de Edición y Resumen Rápido -->
+                <div class="flex flex-wrap items-center justify-between md:justify-end gap-2.5">
+                    <!-- Indicadores rápidos -->
+                    <div class="hidden lg:flex items-center gap-4 bg-forest-900/60 px-3.5 py-1.5 rounded-xl border border-white/10 text-xs">
+                        <div class="flex items-center gap-1.5">
+                            <i data-lucide="users" class="w-3.5 h-3.5 text-amber-300"></i>
+                            <span id="header-stat-people" class="font-medium text-forest-100">13 pers.</span>
+                        </div>
+                        <span class="text-white/20">|</span>
+                        <div class="flex items-center gap-1.5">
+                            <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-300"></i>
+                            <span id="header-stat-total" class="font-medium text-forest-100">0 €</span>
+                        </div>
+                    </div>
+
+                    <!-- Selector de Año / Edición -->
+                    <div class="flex items-center bg-forest-700/90 rounded-xl p-1 border border-white/15">
+                        <span class="text-xs text-amber-200 px-2.5 font-medium flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Edición:
+                        </span>
+                        <select id="edition-selector" onchange="handleEditionSelectorChange(this.value)" class="bg-forest-900 text-white text-xs sm:text-sm font-semibold rounded-lg px-3 py-1.5 border border-amber-300/30 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer">
+                            <option value="2026">🎄 Navidad 2026 (Activa)</option>
+                            <option value="history-2025">📂 Ver Archivo: Navidad 2025</option>
+                            <option value="history-2024">📂 Ver Archivo: Navidad 2024</option>
+                            <option value="history-2023">📂 Ver Archivo: Navidad 2023</option>
+                        </select>
+                    </div>
+
+                    <!-- Botón Compartir Resumen WhatsApp -->
+                    <button onclick="copyWhatsAppSummary()" class="flex items-center gap-1.5 text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-forest-900 px-3 py-2 rounded-xl transition shadow-sm">
+                        <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                        <span>Resumen Grupo</span>
+                    </button>
+
+                    <!-- Botón Restaurar Demo -->
+                    <button onclick="openResetModal()" title="Restaurar datos originales de demostración" class="hidden md:flex items-center gap-1 text-xs bg-forest-700 hover:bg-forest-600 text-forest-100 px-2.5 py-2 rounded-xl border border-white/10 transition">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- BARRA DE NAVEGACIÓN POR PESTAÑAS -->
+            <nav class="mt-3 pt-2 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                <button onclick="switchTab('casa')" id="tab-btn-casa" class="tab-btn tab-active flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+                    <i data-lucide="home" class="w-4 h-4"></i>
+                    <span>1. La Casa y Candidatas</span>
+                </button>
+                <button onclick="switchTab('familias')" id="tab-btn-familias" class="tab-btn text-forest-100 hover:bg-forest-700/60 flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+                    <i data-lucide="bed-double" class="w-4 h-4"></i>
+                    <span>2. Familias y Habitaciones</span>
+                </button>
+                <button onclick="switchTab('gastos')" id="tab-btn-gastos" class="tab-btn text-forest-100 hover:bg-forest-700/60 flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+                    <i data-lucide="calculator" class="w-4 h-4"></i>
+                    <span>3. Gastos y Bote</span>
+                </button>
+                <button onclick="switchTab('menus')" id="tab-btn-menus" class="tab-btn text-forest-100 hover:bg-forest-700/60 flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+                    <i data-lucide="utensils-crossed" class="w-4 h-4"></i>
+                    <span>4. Menús y Logística</span>
+                </button>
+                <button onclick="switchTab('historial')" id="tab-btn-historial" class="tab-btn text-forest-100 hover:bg-forest-700/60 flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+                    <i data-lucide="history" class="w-4 h-4"></i>
+                    <span>5. Historial de Navidades</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ==========================================
+             PESTAÑA 1: LA CASA (INFORMACIÓN, GALERÍA Y CANDIDATAS)
+             ========================================== -->
+        <section id="tab-casa" class="tab-panel animate-fade space-y-8">
+            <!-- Encabezado de la Casa Seleccionada -->
+            <div class="card-warm rounded-3xl p-5 sm:p-7 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-amber-100/50 via-transparent to-transparent rounded-bl-full pointer-events-none"></div>
+
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-wood-200">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-2">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-forest-100 text-forest-700 border border-forest-200">
+                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-forest-600"></i> Alojamiento Confirmado 2026
+                            </span>
+                            <span id="house-dates-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-wood-100 text-wood-700">
+                                <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i> 24 - 28 Dic 2026 (4 noches)
+                            </span>
+                        </div>
+                        <h2 id="house-name" class="font-serif text-2xl sm:text-3xl font-bold text-forest-900">Masía El Bosque Encantado</h2>
+                        <div class="flex flex-wrap items-center gap-3 mt-1.5 text-sm text-gray-600">
+                            <span class="flex items-center gap-1 text-wood-600 font-medium">
+                                <i data-lucide="map-pin" class="w-4 h-4 text-cranberry-600"></i>
+                                <span id="house-location">Valle de Pineta (Aínsa, Pirineo Aragonés)</span>
+                            </span>
+                            <span>•</span>
+                            <a id="house-map-link" href="https://maps.google.com/?q=Ainsa+Huesca" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-forest-700 hover:text-forest-600 font-semibold underline decoration-forest-300 underline-offset-4">
+                                <span>Ver en Google Maps</span>
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button onclick="openEditHouseModal()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-wood-100 hover:bg-wood-200 text-wood-700 text-xs sm:text-sm font-semibold transition">
+                            <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            <span>Editar Ficha</span>
+                        </button>
+                        <button onclick="scrollToSection('candidatas-section')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-forest-700 hover:bg-forest-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                            <i data-lucide="vote" class="w-4 h-4 text-amber-300"></i>
+                            <span>Comparador / Candidatas (<span id="candidates-count-badge">3</span>)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Grid Principal: Galería Interactiva (Izquierda) + Detalles Clave (Derecha) -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+                    <!-- Galería de Imágenes (7 cols) -->
+                    <div class="lg:col-span-7 flex flex-col gap-3">
+                        <div class="relative rounded-2xl overflow-hidden bg-gray-900 aspect-[16/10] shadow-md group border border-wood-200">
+                            <img id="gallery-main-img" src="" alt="Vista de la casa rural" class="w-full h-full object-cover transition duration-500" onerror="this.src='https://placehold.co/900x600/1b4332/fdfbf7?text=Masia+El+Bosque+Encantado'">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20"></div>
+                            
+                            <!-- Controles Anterior / Siguiente -->
+                            <button onclick="prevGalleryPhoto()" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-sm transition">
+                                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                            </button>
+                            <button onclick="nextGalleryPhoto()" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-sm transition">
+                                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                            </button>
+
+                            <!-- Etiqueta e Índice de foto -->
+                            <div class="absolute bottom-3 left-4 right-4 flex items-end justify-between text-white">
+                                <div>
+                                    <span id="gallery-main-tag" class="text-[11px] uppercase tracking-wider bg-amber-500/90 text-forest-900 font-bold px-2.5 py-0.5 rounded-md">Salón Principal</span>
+                                    <p id="gallery-main-caption" class="text-sm sm:text-base font-medium mt-1 drop-shadow">Salón de piedra con gran chimenea central y sofás para 14 personas</p>
+                                </div>
+                                <span id="gallery-counter" class="text-xs bg-black/50 px-2.5 py-1 rounded-lg font-mono">1 / 5</span>
+                            </div>
+                        </div>
+
+                        <!-- Miniaturas + Botón Añadir Foto -->
+                        <div class="flex items-center gap-2.5 overflow-x-auto pb-1">
+                            <div id="gallery-thumbnails" class="flex items-center gap-2.5"></div>
+                            <button onclick="openAddPhotoModal()" class="shrink-0 h-16 px-3.5 rounded-xl border-2 border-dashed border-wood-500/50 hover:border-forest-600 bg-wood-50 hover:bg-forest-50 text-wood-700 hover:text-forest-700 flex flex-col items-center justify-center gap-1 text-xs font-semibold transition">
+                                <i data-lucide="image-plus" class="w-4 h-4"></i>
+                                <span>Añadir Foto</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Información Financiera, Contacto y Normas de la Casa (5 cols) -->
+                    <div class="lg:col-span-5 flex flex-col justify-between gap-4">
+                        <!-- Tarjetas de Precio y Fianza -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-forest-50 border border-forest-200 rounded-2xl p-4">
+                                <span class="text-xs font-semibold text-forest-700 uppercase tracking-wider">Precio Alquiler Total</span>
+                                <div id="house-price" class="font-serif text-2xl font-bold text-forest-900 mt-1">2.200 €</div>
+                                <p id="house-price-sub" class="text-xs text-forest-600 mt-0.5">550 € / noche • 16 plazas</p>
+                            </div>
+                            <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 flex flex-col justify-between">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-wood-700 uppercase tracking-wider">Fianza (<span id="house-deposit-amount">400</span> €)</span>
+                                    <button onclick="toggleDepositStatus()" class="text-[11px] underline text-wood-600 hover:text-wood-700 font-semibold">Cambiar</button>
+                                </div>
+                                <div id="house-deposit-badge" class="mt-1.5"></div>
+                                <p class="text-[11px] text-gray-500 mt-1">Reembolso máx. 48h tras salida</p>
+                            </div>
+                        </div>
+
+                        <!-- Normas Clave y Logística -->
+                        <div class="bg-wood-50 border border-wood-200 rounded-2xl p-4 space-y-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-wood-700 flex items-center gap-1.5">
+                                <i data-lucide="Flame" class="w-4 h-4 text-cranberry-600"></i> Normas Clave y Servicios
+                            </h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                                <div class="bg-white p-2.5 rounded-xl border border-wood-100 flex items-start gap-2">
+                                    <i data-lucide="clock" class="w-4 h-4 text-forest-600 shrink-0 mt-0.5"></i>
+                                    <div>
+                                        <span class="font-bold text-gray-800 block">Check-in / Check-out</span>
+                                        <span id="house-checkin" class="text-gray-600">Entrada 16:00h • Salida 12:00h</span>
+                                    </div>
+                                </div>
+                                <div class="bg-white p-2.5 rounded-xl border border-wood-100 flex items-start gap-2">
+                                    <i data-lucide="flame" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                                    <div>
+                                        <span class="font-bold text-gray-800 block">Chimenea y Leña</span>
+                                        <span id="house-firewood" class="text-gray-600">1er remolque incluido (extra 15€)</span>
+                                    </div>
+                                </div>
+                                <div class="bg-white p-2.5 rounded-xl border border-wood-100 flex items-start gap-2">
+                                    <i data-lucide="dog" class="w-4 h-4 text-wood-600 shrink-0 mt-0.5"></i>
+                                    <div>
+                                        <span class="font-bold text-gray-800 block">Mascotas y Exterior</span>
+                                        <span id="house-pets" class="text-gray-600">Admitidas (Jardín vallado 800m²)</span>
+                                    </div>
+                                </div>
+                                <div class="bg-white p-2.5 rounded-xl border border-wood-100 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2 overflow-hidden">
+                                        <i data-lucide="wifi" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+                                        <div class="truncate">
+                                            <span class="font-bold text-gray-800 block">Clave WiFi Fibra</span>
+                                            <code id="house-wifi" class="text-forest-700 font-mono font-semibold">Pirineo2026*Rural</code>
+                                        </div>
+                                    </div>
+                                    <button onclick="copyTextFromElement('house-wifi', 'Clave WiFi copiada al portapapeles')" class="p-1.5 rounded-lg bg-forest-50 hover:bg-forest-100 text-forest-700 shrink-0" title="Copiar clave WiFi">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Contacto del Propietario -->
+                        <div class="bg-white border border-wood-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-wood-100 text-wood-700 flex items-center justify-center font-bold text-sm shrink-0">
+                                    <i data-lucide="phone-call" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <span class="text-xs text-gray-500 block">Propietario / Anfitrión</span>
+                                    <strong id="house-owner-name" class="text-sm text-gray-900">Sebastián Aventín (Casa Rural Pirineos)</strong>
+                                    <div id="house-owner-phone" class="text-xs text-forest-700 font-medium">+34 648 912 340 • info@masiabosque.es</div>
+                                </div>
+                            </div>
+                            <button onclick="copyTextFromElement('house-owner-phone', 'Contacto del propietario copiado')" class="px-3 py-1.5 rounded-xl bg-wood-100 hover:bg-wood-200 text-wood-700 text-xs font-semibold flex items-center gap-1.5 self-start sm:self-center">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB-SECCIÓN: COMPARADOR Y VOTACIÓN DE CASAS CANDIDATAS -->
+            <div id="candidatas-section" class="card-warm rounded-3xl p-5 sm:p-7">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-wood-200">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-cranberry-600 flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Fase de Selección y Propuestas
+                        </span>
+                        <h3 class="font-serif text-xl sm:text-2xl font-bold text-forest-900 mt-0.5">Comparador y Votación de Casas Candidatas</h3>
+                        <p class="text-xs sm:text-sm text-gray-600">Vota en nombre de cada familia las opciones finalistas o convierte la ganadora en la casa oficial del año.</p>
+                    </div>
+                    <button onclick="openCandidateModal()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-forest-700 hover:bg-forest-600 text-white text-xs sm:text-sm font-semibold shadow-sm self-start sm:self-center transition">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Proponer Casa Candidata</span>
+                    </button>
+                </div>
+
+                <!-- Grid de Candidatas -->
+                <div id="candidates-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-6"></div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             PESTAÑA 2: FAMILIAS Y HABITACIONES
+             ========================================== -->
+        <section id="tab-familias" class="tab-panel hidden animate-fade space-y-8">
+            <!-- Bloque Superior: Unidades Familiares e Integrantes -->
+            <div class="card-warm rounded-3xl p-5 sm:p-7">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-wood-200">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-forest-700">Censo Navideño 2026</span>
+                        <h2 class="font-serif text-2xl font-bold text-forest-900 mt-0.5">Unidades Familiares e Integrantes</h2>
+                        <p class="text-xs sm:text-sm text-gray-600">Gestiona el número de personas de cada unidad familiar para organizar las camas y el reparto proporcional de gastos.</p>
+                    </div>
+
+                    <!-- Resumen de Personas y Botón Añadir Familia -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div id="families-total-badge" class="px-3.5 py-2 rounded-xl bg-wood-50 border border-wood-200 text-xs font-semibold text-wood-700">
+                            Total grupo: 13 personas
+                        </div>
+                        <button onclick="openFamilyModal()" class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-forest-700 hover:bg-forest-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>Añadir Familia</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tarjetas de Familias -->
+                <div id="families-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6"></div>
+            </div>
+
+            <!-- Bloque Inferior: Plano / Tarjetas de Habitaciones y Reparto de Camas -->
+            <div class="card-warm rounded-3xl p-5 sm:p-7">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-wood-200">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-wood-600">Distribución de la Casa</span>
+                        <h3 class="font-serif text-2xl font-bold text-forest-900 mt-0.5">Plano de Habitaciones y Asignación de Camas</h3>
+                        <p class="text-xs sm:text-sm text-gray-600">Asigna qué unidad familiar (o grupo de niños) duerme en cada dormitorio de la casa.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div id="rooms-capacity-badge" class="px-3.5 py-2 rounded-xl bg-forest-50 border border-forest-200 text-xs font-semibold text-forest-800">
+                            Capacidad total: 14 plazas
+                        </div>
+                        <button onclick="openRoomModal()" class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-wood-600 hover:bg-wood-700 text-white text-xs sm:text-sm font-semibold transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Nueva Habitación</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="rooms-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mt-6"></div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             PESTAÑA 3: GASTOS Y BOTE (CÁLCULO PONDERADO Y LIQUIDACIÓN)
+             ========================================== -->
+        <section id="tab-gastos" class="tab-panel hidden animate-fade space-y-8">
+            <!-- Resumen de KPIs Financieros -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="card-warm rounded-2xl p-5 border-l-4 border-l-forest-700">
+                    <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-gray-500">
+                        <span>Coste Total Acumulado</span>
+                        <i data-lucide="receipt" class="w-4 h-4 text-forest-600"></i>
+                    </div>
+                    <div id="kpi-total-cost" class="font-serif text-3xl font-bold text-forest-900 mt-2">0,00 €</div>
+                    <p id="kpi-total-sub" class="text-xs text-gray-500 mt-1">Alquiler + Compras + Leña</p>
+                </div>
+
+                <div class="card-warm rounded-2xl p-5 border-l-4 border-l-amber-500">
+                    <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-gray-500">
+                        <span>Coste Medio por Persona</span>
+                        <i data-lucide="user" class="w-4 h-4 text-amber-600"></i>
+                    </div>
+                    <div id="kpi-cost-person" class="font-serif text-3xl font-bold text-wood-700 mt-2">0,00 €</div>
+                    <p id="kpi-cost-family" class="text-xs text-wood-600 font-medium mt-1">Media por familia: 0,00 €</p>
+                </div>
+
+                <div class="card-warm rounded-2xl p-5 border-l-4 border-l-cranberry-600">
+                    <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-gray-500">
+                        <span>Total Personas del Grupo</span>
+                        <i data-lucide="users" class="w-4 h-4 text-cranberry-600"></i>
+                    </div>
+                    <div id="kpi-total-people" class="font-serif text-3xl font-bold text-gray-900 mt-2">13 pers.</div>
+                    <p id="kpi-total-members" class="text-xs text-gray-500 mt-1">En 4 unidades familiares</p>
+                </div>
+
+                <div class="card-warm rounded-2xl p-5 bg-forest-800 text-white flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Nuevo Movimiento</span>
+                        <p class="text-xs text-forest-100 mt-1">Registra compras de supermercado, reserva, leña o bebidas.</p>
+                    </div>
+                    <button onclick="openExpenseModal()" class="mt-3 w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-forest-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow transition">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Añadir Gasto al Bote</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabla de Estado por Familia + Liquidación Automática -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Tabla de Estado por Familia (7 cols) -->
+                <div class="lg:col-span-7 card-warm rounded-3xl p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-serif text-xl font-bold text-forest-900">Balance por Unidad Familiar</h3>
+                            <p class="text-xs text-gray-500">Combina gastos repartidos por persona y gastos equitativos por unidad familiar</p>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-wood-200 text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                                    <th class="py-3 pr-2">Familia</th>
+                                    <th class="py-3 px-2 text-center">Personas</th>
+                                    <th class="py-3 px-2 text-right">Le Toca Pagar</th>
+                                    <th class="py-3 px-2 text-right">Ha Pagado Ya</th>
+                                    <th class="py-3 pl-2 text-right">Saldo Neto</th>
+                                </tr>
+                            </thead>
+                            <tbody id="family-balance-tbody" class="divide-y divide-wood-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Algoritmo de Liquidación: Quién paga a quién (5 cols) -->
+                <div class="lg:col-span-5 card-warm rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-white to-amber-50/40 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-forest-700 bg-forest-100 px-2.5 py-1 rounded-full">
+                                <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> Algoritmo de Liquidación
+                            </span>
+                            <button onclick="copySettlementText()" class="text-xs font-semibold text-wood-600 hover:text-wood-700 flex items-center gap-1">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Bizums
+                            </button>
+                        </div>
+                        <h3 class="font-serif text-xl font-bold text-forest-900">¿Quién paga a quién?</h3>
+                        <p class="text-xs text-gray-600 mt-0.5">Transferencias mínimas calculadas automáticamente para saldar todas las cuentas a cero.</p>
+
+                        <div id="settlement-list" class="space-y-3 mt-5"></div>
+                    </div>
+
+                    <div class="mt-5 pt-4 border-t border-wood-200/80 flex items-center justify-between text-xs text-gray-500">
+                        <span>💡 Pulsa "Saldar" para registrar automáticamente el reembolso.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lista Detallada de Gastos Registrados -->
+            <div class="card-warm rounded-3xl p-5 sm:p-7">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-wood-200">
+                    <div>
+                        <h3 class="font-serif text-xl font-bold text-forest-900">Desglose de Gastos Registrados</h3>
+                        <p class="text-xs text-gray-600">Cada gasto puede repartirse por persona (proporcional a los integrantes de cada familia) o equitativamente por unidad familiar.</p>
+                    </div>
+                    <button onclick="openExpenseModal()" class="self-start sm:self-center flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-forest-700 hover:bg-forest-600 text-white text-xs font-semibold transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Nuevo Gasto
+                    </button>
+                </div>
+
+                <div id="expenses-list" class="divide-y divide-wood-100 mt-2"></div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             PESTAÑA 4: MENÚS Y LOGÍSTICA
+             ========================================== -->
+        <section id="tab-menus" class="tab-panel hidden animate-fade space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Planificador de Comidas y Turnos (7 cols) -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="card-warm rounded-3xl p-5 sm:p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-wood-200">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-cranberry-600">Gastronomía y Turnos</span>
+                                <h2 class="font-serif text-2xl font-bold text-forest-900 mt-0.5">Menús Navideños y Equipos</h2>
+                                <p class="text-xs text-gray-600">Reparto de quién cocina y quién recoge en cada comida clave para que todos disfruten.</p>
+                            </div>
+                            <button onclick="openMealModal()" class="self-start sm:self-center flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-forest-700 hover:bg-forest-600 text-white text-xs font-semibold transition">
+                                <i data-lucide="plus" class="w-4 h-4"></i> Añadir Menú
+                            </button>
+                        </div>
+
+                        <div id="meals-list" class="space-y-4 mt-5"></div>
+                    </div>
+                </div>
+
+                <!-- Lista de la Compra y Logística Interactiva (5 cols) -->
+                <div class="lg:col-span-5">
+                    <div class="card-warm rounded-3xl p-5 sm:p-6 sticky top-28">
+                        <div class="flex items-center justify-between pb-4 border-b border-wood-200">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-forest-700">Checklist Compartida</span>
+                                <h3 class="font-serif text-xl font-bold text-forest-900 mt-0.5">Lista de Compra y Logística</h3>
+                            </div>
+                            <span id="shopping-progress-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-forest-100 text-forest-700">0/0 listos</span>
+                        </div>
+
+                        <!-- Formulario Rápido para Añadir Ítem -->
+                        <form onsubmit="handleAddShoppingItem(event)" class="mt-4 flex flex-col gap-2 bg-wood-50 p-3 rounded-2xl border border-wood-200">
+                            <div class="flex gap-2">
+                                <input id="shop-item-text" type="text" required placeholder="Ej. 3 barras de pan rústico, carbón, juegos..." class="flex-1 px-3 py-2 text-xs sm:text-sm rounded-xl border border-wood-200 focus:outline-none focus:ring-2 focus:ring-forest-600">
+                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-forest-700 hover:bg-forest-600 text-white text-xs font-semibold shrink-0 flex items-center gap-1">
+                                    <i data-lucide="plus" class="w-4 h-4"></i> Añadir
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <select id="shop-item-category" class="px-2.5 py-1.5 rounded-lg border border-wood-200 bg-white text-gray-700">
+                                    <option value="Comida y Frescos">🥩 Comida y Frescos</option>
+                                    <option value="Bebidas y Bodega">🍷 Bebidas y Bodega</option>
+                                    <option value="Logística y Hogar">🔥 Logística y Hogar</option>
+                                    <option value="Navidad y Juegos">🎁 Navidad y Juegos</option>
+                                </select>
+                                <select id="shop-item-family" class="flex-1 px-2.5 py-1.5 rounded-lg border border-wood-200 bg-white text-gray-700"></select>
+                            </div>
+                        </form>
+
+                        <!-- Filtros de la Lista -->
+                        <div class="flex items-center gap-1.5 mt-4 text-xs">
+                            <button onclick="setShoppingFilter('all')" id="shop-filter-all" class="px-3 py-1 rounded-lg font-semibold bg-forest-700 text-white">Todos</button>
+                            <button onclick="setShoppingFilter('pending')" id="shop-filter-pending" class="px-3 py-1 rounded-lg font-semibold bg-wood-100 text-wood-700 hover:bg-wood-200">Pendientes</button>
+                            <button onclick="setShoppingFilter('done')" id="shop-filter-done" class="px-3 py-1 rounded-lg font-semibold bg-wood-100 text-wood-700 hover:bg-wood-200">Comprados</button>
+                        </div>
+
+                        <div id="shopping-list-container" class="mt-4 space-y-2 max-h-[460px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             PESTAÑA 5: HISTORIAL DE NAVIDADES (AÑOS ANTERIORES)
+             ========================================== -->
+        <section id="tab-historial" class="tab-panel hidden animate-fade space-y-8">
+            <div class="card-warm rounded-3xl p-5 sm:p-7">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-wood-200">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-wood-600 flex items-center gap-1.5">
+                            <i data-lucide="book-open" class="w-4 h-4 text-cranberry-600"></i> Nuestra Tradición Anual
+                        </span>
+                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-forest-900 mt-0.5">Archivo Histórico de Navidades Rurales</h2>
+                        <p class="text-xs sm:text-sm text-gray-600">Recuerdos, costes reales, valoraciones y notas sobre si repetiríamos en cada alojamiento visitado.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button onclick="archiveCurrentYear()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-wood-700 text-xs sm:text-sm font-semibold border border-amber-300 transition">
+                            <i data-lucide="archive" class="w-4 h-4"></i>
+                            <span>Guardar copia 2026 en Historial</span>
+                        </button>
+                        <button onclick="openHistoryModal()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-forest-700 hover:bg-forest-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>Añadir Año Anterior</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tarjetas de Años Anteriores -->
+                <div id="history-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- PIE DE PÁGINA -->
+    <footer class="mt-12 border-t border-wood-200 bg-parchment py-6 text-xs text-gray-600">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <i data-lucide="trees" class="w-4 h-4 text-forest-700"></i>
+                <span class="font-serif font-bold text-forest-900">NavidadRural</span>
+                <span>• Gestor Familiar Colaborativo (Datos guardados automáticamente en este navegador)</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="openResetModal()" class="underline hover:text-cranberry-600">Restaurar datos de ejemplo</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =========================================================================
+         MODALES INTERACTIVOS (Cero alert() / confirm())
+         ========================================================================= -->
+    <div id="modal-backdrop" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div id="modal-content" class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-wood-200 animate-fade my-8"></div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // ESTADO INICIAL REALISTA Y PERSISTENCIA EN LOCALSTORAGE
+        // =========================================================================
+        const STORAGE_KEY = 'navidad_rural_app_v2026_v2';
+
+        function getInitialData() {
+            return {
+                house: {
+                    name: 'Masía El Bosque Encantado',
+                    location: 'Valle de Pineta (Aínsa, Pirineo Aragonés)',
+                    dates: '24 - 28 Dic 2026 (4 noches)',
+                    totalPrice: 2200,
+                    priceSub: '550 € / noche • 16 plazas máx.',
+                    depositAmount: 400,
+                    depositStatus: 'Pagada (Pendiente devolución)',
+                    ownerName: 'Sebastián Aventín (Casas Pirineo)',
+                    ownerContact: '+34 648 912 340 • info@masiabosque.es',
+                    mapUrl: 'https://maps.google.com/?q=Ainsa+Huesca',
+                    checkinOut: 'Entrada 16:00h • Salida 12:00h',
+                    firewood: '1er remolque encina incluido (extra 15€)',
+                    pets: 'Admitidas sin suplemento (Jardín vallado)',
+                    wifiPass: 'Pirineo2026*Rural',
+                    photos: [
+                        {
+                            url: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80',
+                            tag: 'Salón con Chimenea',
+                            caption: 'Salón rústico de piedra con chimenea central y tres sofás grandes para las tertulias.'
+                        },
+                        {
+                            url: 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=1200&q=80',
+                            tag: 'Exterior y Nieve',
+                            caption: 'Fachada tradicional rodeada de bosque de pinos y abetos con aparcamiento privado.'
+                        },
+                        {
+                            url: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1200&q=80',
+                            tag: 'Cocina Industrial',
+                            caption: 'Cocina totalmente equipada con dos neveras, horno de 90cm, lavavajillas rápido y menaje.'
+                        },
+                        {
+                            url: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80',
+                            tag: 'Barbacoa y Porche',
+                            caption: 'Porche cubierto acristalado con barbacoa de obra y mesa de roble para 16 comensales.'
+                        }
+                    ]
+                },
+                candidates: [
+                    {
+                        id: 'cand-1',
+                        name: 'Masía El Bosque Encantado',
+                        location: 'Aínsa, Huesca (Pirineo)',
+                        price: 2200,
+                        capacity: 16,
+                        link: 'https://www.escapadarural.com',
+                        pros: 'Buhardilla para todos los niños juntos, gran salón con chimenea y 5 baños.',
+                        votes: ['fam-1', 'fam-2', 'fam-3', 'fam-4'],
+                        selected: true
+                    },
+                    {
+                        id: 'cand-2',
+                        name: 'Caserío Valle del Baztán',
+                        location: 'Elizondo, Navarra',
+                        price: 2450,
+                        capacity: 14,
+                        link: 'https://www.escapadarural.com',
+                        pros: 'Sala de juegos con billar y futbolín, entorno precioso, pero 1 hora más de coche.',
+                        votes: ['fam-2', 'fam-4'],
+                        selected: false
+                    },
+                    {
+                        id: 'cand-3',
+                        name: 'Posada Real Sierra de Gredos',
+                        location: 'Hoyos del Espino, Ávila',
+                        price: 1950,
+                        capacity: 14,
+                        link: 'https://www.escapadarural.com',
+                        pros: 'Más económica y cerca, aunque la cocina es algo más pequeña para cocinar en Nochebuena.',
+                        votes: ['fam-3'],
+                        selected: false
+                    }
+                ],
+                families: [
+                    { id: 'fam-1', name: 'Familia García', members: 4, memberNames: 'Carlos, Elena, Lucas y Sofía', color: 'forest' },
+                    { id: 'fam-2', name: 'Familia Ruiz', members: 3, memberNames: 'David, Marta y Leo', color: 'wood' },
+                    { id: 'fam-3', name: 'Familia Mendoza', members: 4, memberNames: 'Javier, Clara, Mateo y Valeria', color: 'cranberry' },
+                    { id: 'fam-4', name: 'Marcos y Laura', members: 2, memberNames: 'Marcos y Laura (Pareja)', color: 'amber' }
+                ],
+                rooms: [
+                    {
+                        id: 'room-1',
+                        name: 'Suite Principal "El Torreón"',
+                        floor: 'Planta 1ª',
+                        beds: '1 Cama King (180cm) + Cuna opc.',
+                        capacity: 2,
+                        bathroom: 'Baño privado en suite (con bañera)',
+                        assignedTo: 'Familia García (Adultos: Carlos y Elena)',
+                        notes: 'Habitación más amplia con balcón al valle.'
+                    },
+                    {
+                        id: 'room-2',
+                        name: 'Habitación Rústica "Roble"',
+                        floor: 'Planta 1ª',
+                        beds: '1 Cama Matrimonio (150cm) + 1 Supletoria',
+                        capacity: 3,
+                        bathroom: 'Baño privado con ducha',
+                        assignedTo: 'Familia Ruiz (David, Marta y Leo)',
+                        notes: 'Perfecta para pareja con 1 niño pequeño.'
+                    },
+                    {
+                        id: 'room-3',
+                        name: 'Habitación Doble "Acebo"',
+                        floor: 'Planta 1ª',
+                        beds: '1 Cama Matrimonio (160cm)',
+                        capacity: 2,
+                        bathroom: 'Baño privado en suite',
+                        assignedTo: 'Familia Mendoza (Adultos: Javier y Clara)',
+                        notes: 'Muy silenciosa, orientada al jardín trasero.'
+                    },
+                    {
+                        id: 'room-4',
+                        name: 'Dormitorio "Mirador del Río"',
+                        floor: 'Planta Baja',
+                        beds: '1 Cama Matrimonio (150cm)',
+                        capacity: 2,
+                        bathroom: 'Baño compartido planta baja',
+                        assignedTo: 'Marcos y Laura',
+                        notes: 'Independiente y sin escaleras, junto al salón.'
+                    },
+                    {
+                        id: 'room-5',
+                        name: 'Buhardilla Infantil "El Refugio"',
+                        floor: 'Planta Ático',
+                        beds: '4 Camas en Litera + 1 Nido (5 plazas)',
+                        capacity: 5,
+                        bathroom: 'Baño completo en buhardilla',
+                        assignedTo: '¡Tribu Infantil! (Lucas, Sofía, Mateo y Valeria)',
+                        notes: 'Con alfombra cálida, cuentos y zona de juegos.'
+                    }
+                ],
+                expenses: [
+                    { id: 'exp-1', concept: 'Alquiler Masía (4 noches Navidad)', category: 'Alojamiento', amount: 2200.00, paidBy: 'fam-1', splitType: 'per_person', date: '15 Oct' },
+                    { id: 'exp-2', concept: 'Fianza Reserva Propietario', category: 'Alojamiento', amount: 400.00, paidBy: 'fam-2', splitType: 'equal', date: '16 Oct' },
+                    { id: 'exp-3', concept: 'Compra Grande Mercadona y Desayunos', category: 'Supermercado', amount: 385.50, paidBy: 'fam-3', splitType: 'per_person', date: '23 Dic' },
+                    { id: 'exp-4', concept: 'Carnicería del Pirineo (Lechazo y Chuletón)', category: 'Comida', amount: 248.00, paidBy: 'fam-1', splitType: 'per_person', date: '24 Dic' },
+                    { id: 'exp-5', concept: 'Bodega: Vinos Rioja, Cava y Sidra', category: 'Bebidas', amount: 164.00, paidBy: 'fam-4', splitType: 'equal', date: '24 Dic' },
+                    { id: 'exp-6', concept: '2 Sacos extra de leña de encina y pastillas', category: 'Logística', amount: 35.00, paidBy: 'fam-4', splitType: 'equal', date: '25 Dic' }
+                ],
+                meals: [
+                    {
+                        id: 'meal-1',
+                        day: '24 Dic • Cena de Nochebuena',
+                        menu: 'Tabla de ibéricos y quesos del Pirineo, Crema de marisco y Paletilla de cordero lechal al horno con patatas panadera. Turrones y polvorones.',
+                        cooks: 'Familia García y Marcos',
+                        cleaners: 'Familia Ruiz y Familia Mendoza'
+                    },
+                    {
+                        id: 'meal-2',
+                        day: '25 Dic • Comida de Navidad',
+                        menu: 'Sopa de galets tradicional con pelota, Canelones caseros gratinados y Tronco de Navidad de chocolate.',
+                        cooks: 'Familia Mendoza y Laura',
+                        cleaners: 'Familia García y Familia Ruiz'
+                    },
+                    {
+                        id: 'meal-3',
+                        day: '26 Dic • Barbacoa de San Esteban',
+                        menu: 'Chuletones y longaniza de Graus a la brasa en el porche, verduras asadas, migas aragonesas y fruta.',
+                        cooks: 'Familia Ruiz (Maestros parrilleros)',
+                        cleaners: 'Marcos, Laura y Niños mayores'
+                    },
+                    {
+                        id: 'meal-4',
+                        day: 'Todos los días • Desayunos y Meriendas',
+                        menu: 'Café recién hecho, chocolate caliente con churros el día 25, tostadas con tomate y aceite, zumos y bizcocho casero.',
+                        cooks: 'Turnos rotativos según quien madrugue',
+                        cleaners: 'Lavavajillas rápido tras cada desayuno'
+                    }
+                ],
+                shoppingList: [
+                    { id: 'sh-1', text: 'Encargar 4 paletillas de cordero lechal en Aínsa', category: 'Comida y Frescos', family: 'Familia García', done: true },
+                    { id: 'sh-2', text: '6 botellas de Vino Tinto Crianza + 4 de Cava Brut', category: 'Bebidas y Bodega', family: 'Marcos y Laura', done: true },
+                    { id: 'sh-3', text: 'Turrones, mazapanes, uvas y chocolatinas niños', category: 'Navidad y Juegos', family: 'Familia Ruiz', done: true },
+                    { id: 'sh-4', text: 'Pastillas de encendido, cerillas largas y papel aluminio', category: 'Logística y Hogar', family: 'Familia Mendoza', done: false },
+                    { id: 'sh-5', text: 'Regalos del Amigo Invisible (máx. 20€ por adulto)', category: 'Navidad y Juegos', family: 'Todas las familias', done: false },
+                    { id: 'sh-6', text: 'Pastillas lavavajillas (pack 30), bolsas basura grandes y rollos cocina', category: 'Logística y Hogar', family: 'Familia García', done: false },
+                    { id: 'sh-7', text: 'Juegos de mesa (Catan, Dixit y cartas UNO)', category: 'Navidad y Juegos', family: 'Marcos y Laura', done: true }
+                ],
+                history: [
+                    {
+                        id: 'hist-2025',
+                        year: 'Navidad 2025',
+                        houseName: 'Casa Rural La Borda del Oso',
+                        location: 'Cangas de Onís (Asturias)',
+                        photo: 'https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=900&q=80',
+                        totalCost: 3180,
+                        avgPerFamily: 795,
+                        rating: 5,
+                        repeat: '¡Sí, sin dudarlo!',
+                        notes: 'Lo mejor: Las vistas a los Picos de Europa nevados y el llagar de sidra privado. Lo peor: El acceso el último kilómetro tenía mucha pendiente.'
+                    },
+                    {
+                        id: 'hist-2024',
+                        year: 'Navidad 2024',
+                        houseName: 'Molino Viejo del Río Tajo',
+                        location: 'Trillo, Guadalajara (Alto Tajo)',
+                        photo: 'https://images.unsplash.com/photo-1449844908441-8829872d2607?auto=format&fit=crop&w=900&q=80',
+                        totalCost: 2760,
+                        avgPerFamily: 690,
+                        rating: 4,
+                        repeat: 'Quizás en primavera',
+                        notes: 'Lo mejor: El sonido de la cascada junto al salón y lo cerca que estaba de Madrid. Lo peor: La calefacción de la planta alta tardó un día entero en calentar.'
+                    },
+                    {
+                        id: 'hist-2023',
+                        year: 'Navidad 2023',
+                        houseName: 'Alquería de los Pinares',
+                        location: 'Candelario, Salamanca (Sierra de Béjar)',
+                        photo: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=80',
+                        totalCost: 2540,
+                        avgPerFamily: 635,
+                        rating: 5,
+                        repeat: '¡Sí, repetiremos!',
+                        notes: 'Lo mejor: Pueblo de cuento en Navidad, nieve hasta la puerta y un horno de leña espectacular. Lo peor: Solo tenía 3 baños para los 13.'
+                    }
+                ]
+            };
+        }
+
+        let state = loadState();
+        let currentPhotoIndex = 0;
+        let currentShoppingFilter = 'all';
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.families)) {
+                        parsed.families.forEach(f => {
+                            if (typeof f.members !== 'number') {
+                                f.members = (parseInt(f.adults) || 0) + (parseInt(f.children) || 0) || 2;
+                            }
+                        });
+                    }
+                    return parsed;
+                }
+            } catch (e) {
+                console.error('Error leyendo LocalStorage:', e);
+            }
+            const initial = getInitialData();
+            saveState(initial);
+            return initial;
+        }
+
+        function saveState(dataToSave = state) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+            } catch (e) {
+                console.error('Error guardando LocalStorage:', e);
+            }
+        }
+
+        // =========================================================================
+        // SISTEMA DE NOTIFICACIONES TOAST Y PORTAPAPELES
+        // =========================================================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success'
+                ? 'bg-forest-800 text-white border-amber-400'
+                : 'bg-cranberry-700 text-white border-white/20';
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border-l-4 ${bgClass} text-xs sm:text-sm font-medium animate-fade`;
+            toast.innerHTML = `
+                <i data-lucide="${type === 'success' ? 'check-circle-2' : 'info'}" class="w-4 h-4 text-amber-300 shrink-0"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function copyTextToClipboard(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg || 'Copiado al portapapeles');
+            } catch (err) {
+                showToast('No se pudo copiar automáticamente', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function copyTextFromElement(elementId, successMsg) {
+            const el = document.getElementById(elementId);
+            if (el) {
+                copyTextToClipboard(el.innerText.trim(), successMsg);
+            }
+        }
+
+        // =========================================================================
+        // NAVEGACIÓN POR PESTAÑAS Y SELECTOR DE EDICIÓN
+        // =========================================================================
+        function switchTab(tabId) {
+            const tabs = ['casa', 'familias', 'gastos', 'menus', 'historial'];
+            tabs.forEach(t => {
+                const panel = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabId) {
+                    panel.classList.remove('hidden');
+                    btn.classList.add('tab-active');
+                    btn.classList.remove('text-forest-100', 'hover:bg-forest-700/60');
+                } else {
+                    panel.classList.add('hidden');
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('text-forest-100', 'hover:bg-forest-700/60');
+                }
+            });
+            lucide.createIcons();
+        }
+
+        function handleEditionSelectorChange(val) {
+            if (val.startsWith('history-')) {
+                switchTab('historial');
+                showToast('Mostrando el archivo de ediciones navideñas pasadas');
+                setTimeout(() => {
+                    document.getElementById('edition-selector').value = '2026';
+                }, 1500);
+            } else {
+                switchTab('casa');
+            }
+        }
+
+        function scrollToSection(id) {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // =========================================================================
+        // RENDERIZADO: PESTAÑA 1 - LA CASA, GALERÍA Y CANDIDATAS
+        // =========================================================================
+        function renderHouseTab() {
+            const h = state.house;
+            document.getElementById('house-name').textContent = h.name;
+            document.getElementById('house-location').textContent = h.location;
+            document.getElementById('house-dates-badge').innerHTML = `<i data-lucide="calendar-days" class="w-3.5 h-3.5"></i> ${h.dates}`;
+            document.getElementById('house-map-link').href = h.mapUrl || 'https://maps.google.com';
+            document.getElementById('house-price').textContent = `${h.totalPrice.toLocaleString('es-ES')} €`;
+            document.getElementById('house-price-sub').textContent = h.priceSub;
+            document.getElementById('house-deposit-amount').textContent = h.depositAmount;
+
+            const depBadge = document.getElementById('house-deposit-badge');
+            const isPaid = h.depositStatus.toLowerCase().includes('pagada') || h.depositStatus.toLowerCase().includes('devuelta');
+            depBadge.innerHTML = `
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-200/80 text-amber-900'}">
+                    <i data-lucide="${isPaid ? 'shield-check' : 'clock'}" class="w-3.5 h-3.5"></i>
+                    ${h.depositStatus}
+                </span>
+            `;
+
+            document.getElementById('house-checkin').textContent = h.checkinOut;
+            document.getElementById('house-firewood').textContent = h.firewood;
+            document.getElementById('house-pets').textContent = h.pets;
+            document.getElementById('house-wifi').textContent = h.wifiPass;
+            document.getElementById('house-owner-name').textContent = h.ownerName;
+            document.getElementById('house-owner-phone').textContent = h.ownerContact;
+
+            renderGallery();
+            renderCandidates();
+        }
+
+        function renderGallery() {
+            const photos = state.house.photos;
+            if (!photos || photos.length === 0) return;
+            if (currentPhotoIndex >= photos.length) currentPhotoIndex = 0;
+            if (currentPhotoIndex < 0) currentPhotoIndex = photos.length - 1;
+
+            const active = photos[currentPhotoIndex];
+            const mainImg = document.getElementById('gallery-main-img');
+            mainImg.src = active.url;
+            document.getElementById('gallery-main-tag').textContent = active.tag;
+            document.getElementById('gallery-main-caption').textContent = active.caption;
+            document.getElementById('gallery-counter').textContent = `${currentPhotoIndex + 1} / ${photos.length}`;
+
+            const thumbsContainer = document.getElementById('gallery-thumbnails');
+            thumbsContainer.innerHTML = photos.map((p, idx) => `
+                <button onclick="selectGalleryPhoto(${idx})" class="relative shrink-0 w-24 h-16 rounded-xl overflow-hidden border-2 transition ${idx === currentPhotoIndex ? 'border-forest-700 ring-2 ring-forest-600/40 scale-105' : 'border-transparent opacity-75 hover:opacity-100'}">
+                    <img src="${p.url}" alt="${p.tag}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/200x140/1b4332/fdfbf7?text=Foto'">
+                    <span class="absolute bottom-0 inset-x-0 bg-black/60 text-[10px] text-white truncate px-1 py-0.5">${p.tag}</span>
+                </button>
+            `).join('');
+        }
+
+        function selectGalleryPhoto(idx) {
+            currentPhotoIndex = idx;
+            renderGallery();
+        }
+        function nextGalleryPhoto() {
+            currentPhotoIndex++;
+            renderGallery();
+        }
+        function prevGalleryPhoto() {
+            currentPhotoIndex--;
+            renderGallery();
+        }
+
+        function toggleDepositStatus() {
+            const statuses = [
+                'Pendiente de pago',
+                'Pagada (Pendiente devolución)',
+                'Devuelta íntegramente ✅'
+            ];
+            const currentIdx = statuses.indexOf(state.house.depositStatus);
+            state.house.depositStatus = statuses[(currentIdx + 1) % statuses.length];
+            saveState();
+            renderHouseTab();
+            lucide.createIcons();
+            showToast(`Estado de fianza actualizado: ${state.house.depositStatus}`);
+        }
+
+        function renderCandidates() {
+            document.getElementById('candidates-count-badge').textContent = state.candidates.length;
+            const grid = document.getElementById('candidates-grid');
+
+            grid.innerHTML = state.candidates.map(c => {
+                const voteCount = c.votes.length;
+                const totalFams = state.families.length;
+                const votePercent = totalFams > 0 ? Math.round((voteCount / totalFams) * 100) : 0;
+
+                const familyVoteButtons = state.families.map(f => {
+                    const hasVoted = c.votes.includes(f.id);
+                    return `
+                        <button onclick="toggleCandidateVote('${c.id}', '${f.id}')" class="text-[11px] px-2.5 py-1 rounded-lg font-semibold border transition flex items-center gap-1 ${hasVoted ? 'bg-forest-700 text-white border-forest-700' : 'bg-white text-gray-600 border-wood-200 hover:bg-wood-50'}">
+                            <i data-lucide="${hasVoted ? 'check' : 'thumbs-up'}" class="w-3 h-3"></i>
+                            <span>${f.name.replace('Familia ', '')}</span>
+                        </button>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="rounded-2xl p-5 border-2 transition flex flex-col justify-between ${c.selected ? 'bg-forest-50/70 border-forest-600 shadow-md' : 'bg-white border-wood-200'}">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${c.selected ? 'bg-forest-700 text-white' : 'bg-wood-100 text-wood-700'}">
+                                    ${c.selected ? '⭐ Casa Elegida 2026' : 'Candidata'}
+                                </span>
+                                <a href="${c.link}" target="_blank" rel="noopener noreferrer" class="text-xs text-forest-700 hover:underline flex items-center gap-1 font-semibold">
+                                    <span>Ver anuncio</span>
+                                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                                </a>
+                            </div>
+
+                            <h4 class="font-serif text-lg font-bold text-forest-900 mt-2">${c.name}</h4>
+                            <p class="text-xs text-wood-600 font-medium flex items-center gap-1 mt-0.5">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${c.location}
+                            </p>
+
+                            <div class="flex items-center gap-4 my-3 py-2.5 px-3 rounded-xl bg-parchment text-xs">
+                                <div>
+                                    <span class="text-gray-500 block">Precio Total</span>
+                                    <strong class="text-sm text-forest-900">${c.price.toLocaleString('es-ES')} €</strong>
+                                </div>
+                                <span class="text-wood-200">|</span>
+                                <div>
+                                    <span class="text-gray-500 block">Capacidad</span>
+                                    <strong class="text-sm text-forest-900">${c.capacity} plazas</strong>
+                                </div>
+                                <span class="text-wood-200">|</span>
+                                <div>
+                                    <span class="text-gray-500 block">Votos</span>
+                                    <strong class="text-sm text-cranberry-600">${voteCount} / ${totalFams} fam.</strong>
+                                </div>
+                            </div>
+
+                            <p class="text-xs text-gray-600 leading-relaxed">${c.pros}</p>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-wood-200/80 space-y-3">
+                            <div>
+                                <div class="flex items-center justify-between text-[11px] font-semibold text-gray-500 mb-1.5">
+                                    <span>Voto por unidad familiar:</span>
+                                    <span>${votePercent}% apoyo</span>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">${familyVoteButtons}</div>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2 pt-1">
+                                ${!c.selected ? `
+                                    <button onclick="selectCandidateAsMain('${c.id}')" class="w-full py-2 px-3 rounded-xl bg-wood-100 hover:bg-forest-700 hover:text-white text-wood-700 text-xs font-bold transition">
+                                        Elegir como Casa Definitiva
+                                    </button>
+                                ` : `
+                                    <div class="w-full py-2 px-3 rounded-xl bg-forest-100 text-forest-800 text-xs font-bold text-center">
+                                        Actualmente activa en pestaña La Casa
+                                    </div>
+                                `}
+                                <button onclick="deleteCandidate('${c.id}')" class="p-2 rounded-xl text-gray-400 hover:text-cranberry-600 hover:bg-cranberry-50 transition" title="Eliminar candidata">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function toggleCandidateVote(candId, famId) {
+            const cand = state.candidates.find(c => c.id === candId);
+            if (!cand) return;
+            const idx = cand.votes.indexOf(famId);
+            if (idx >= 0) {
+                cand.votes.splice(idx, 1);
+            } else {
+                cand.votes.push(famId);
+            }
+            saveState();
+            renderCandidates();
+        }
+
+        function selectCandidateAsMain(candId) {
+            const cand = state.candidates.find(c => c.id === candId);
+            if (!cand) return;
+            state.candidates.forEach(c => c.selected = (c.id === candId));
+            state.house.name = cand.name;
+            state.house.location = cand.location;
+            state.house.totalPrice = cand.price;
+            state.house.priceSub = `${Math.round(cand.price / 4)} € / noche • ${cand.capacity} plazas máx.`;
+            saveState();
+            renderHouseTab();
+            lucide.createIcons();
+            showToast(`"${cand.name}" establecida como la casa oficial de Navidad 2026`);
+        }
+
+        function deleteCandidate(candId) {
+            state.candidates = state.candidates.filter(c => c.id !== candId);
+            saveState();
+            renderCandidates();
+            showToast('Casa candidata eliminada del comparador');
+        }
+
+        // =========================================================================
+        // RENDERIZADO: PESTAÑA 2 - FAMILIAS Y HABITACIONES
+        // =========================================================================
+        function getFamilyMembers(family) {
+            if (typeof family.members === 'number') return family.members;
+            return (parseInt(family.adults) || 0) + (parseInt(family.children) || 0) || 1;
+        }
+
+        function getTotalMembers() {
+            return state.families.reduce((sum, f) => sum + getFamilyMembers(f), 0);
+        }
+
+        function renderFamiliesTab() {
+            const totalMembers = getTotalMembers();
+            const totalBadge = document.getElementById('families-total-badge');
+            if (totalBadge) {
+                totalBadge.textContent = `Total grupo: ${totalMembers} personas (${state.families.length} familias)`;
+            }
+
+            const familiesGrid = document.getElementById('families-grid');
+
+            familiesGrid.innerHTML = state.families.map(f => {
+                const members = getFamilyMembers(f);
+                const sharePct = totalMembers > 0 ? ((members / totalMembers) * 100).toFixed(1) : 0;
+
+                return `
+                    <div class="rounded-2xl p-4 bg-white border border-wood-200 shadow-xs flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h4 class="font-serif font-bold text-lg text-forest-900">${f.name}</h4>
+                                    <p class="text-xs text-gray-500 mt-0.5">${f.memberNames}</p>
+                                </div>
+                                <button onclick="deleteFamily('${f.id}')" class="text-gray-400 hover:text-cranberry-600 p-1" title="Eliminar unidad familiar">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+
+                            <!-- Control directo de Integrantes / Personas -->
+                            <div class="my-3.5 bg-wood-50 rounded-xl p-3 border border-wood-100 flex items-center justify-between">
+                                <div>
+                                    <span class="text-xs font-bold text-wood-700 block">Integrantes</span>
+                                    <span class="text-[11px] text-gray-500">Personas en la familia</span>
+                                </div>
+                                <div class="flex items-center gap-2.5">
+                                    <button onclick="adjustFamilyMembers('${f.id}', -1)" class="w-7 h-7 rounded-lg bg-white border border-wood-200 flex items-center justify-center font-bold text-gray-700 hover:bg-wood-100 transition">-</button>
+                                    <strong class="text-base text-forest-900 w-5 text-center">${members}</strong>
+                                    <button onclick="adjustFamilyMembers('${f.id}', 1)" class="w-7 h-7 rounded-lg bg-white border border-wood-200 flex items-center justify-center font-bold text-gray-700 hover:bg-wood-100 transition">+</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-2.5 border-t border-wood-100 flex items-center justify-between text-xs">
+                            <span class="font-bold text-forest-800 bg-forest-50 px-2.5 py-1 rounded-lg border border-forest-200">${members} ${members === 1 ? 'persona' : 'personas'}</span>
+                            <span class="text-gray-500 font-medium">${sharePct}% del grupo</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            renderRoomsGrid();
+            lucide.createIcons();
+        }
+
+        function adjustFamilyMembers(famId, delta) {
+            const fam = state.families.find(f => f.id === famId);
+            if (!fam) return;
+            const current = getFamilyMembers(fam);
+            const nextVal = current + delta;
+            if (nextVal < 1) return;
+            fam.members = nextVal;
+            saveState();
+            renderAll();
+        }
+
+        function deleteFamily(famId) {
+            if (state.families.length <= 1) {
+                showToast('Debe haber al menos una unidad familiar activa', 'error');
+                return;
+            }
+            state.families = state.families.filter(f => f.id !== famId);
+            saveState();
+            renderAll();
+            showToast('Unidad familiar eliminada');
+        }
+
+        function renderRoomsGrid() {
+            const totalCap = state.rooms.reduce((acc, r) => acc + (parseInt(r.capacity) || 0), 0);
+            document.getElementById('rooms-capacity-badge').textContent = `Capacidad en dormitorios: ${totalCap} plazas (${state.rooms.length} hab.)`;
+
+            // Opciones predefinidas para el selector de asignación de cada habitación
+            const assignmentOptions = [
+                'Sin asignar todavía',
+                ...state.families.map(f => `${f.name} (${getFamilyMembers(f)} pers.)`),
+                ...state.families.map(f => `${f.name} (Adultos)`),
+                '¡Tribu Infantil! (Habitación de niños)'
+            ];
+
+            const grid = document.getElementById('rooms-grid');
+            grid.innerHTML = state.rooms.map(r => {
+                const isPrivateBath = r.bathroom.toLowerCase().includes('privado') || r.bathroom.toLowerCase().includes('suite');
+                const currentInPreset = assignmentOptions.includes(r.assignedTo);
+
+                return `
+                    <div class="rounded-2xl p-5 bg-white border border-wood-200 flex flex-col justify-between hover:border-forest-600/50 transition">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-wood-100 text-wood-700">${r.floor}</span>
+                                <div class="flex items-center gap-1">
+                                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${isPrivateBath ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
+                                        ${isPrivateBath ? '🚿 Baño Privado' : '🛁 Baño Compartido'}
+                                    </span>
+                                    <button onclick="deleteRoom('${r.id}')" class="p-1 text-gray-400 hover:text-cranberry-600" title="Eliminar habitación">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <h4 class="font-serif text-lg font-bold text-forest-900 mt-2.5 flex items-center gap-2">
+                                <i data-lucide="bed-double" class="w-4 h-4 text-wood-600 shrink-0"></i>
+                                <span>${r.name}</span>
+                            </h4>
+
+                            <div class="mt-2 space-y-1 text-xs text-gray-600">
+                                <p><strong>Camas:</strong> ${r.beds} (${r.capacity} plazas)</p>
+                                <p><strong>Detalle baño:</strong> ${r.bathroom}</p>
+                                <p class="italic text-gray-500">${r.notes || ''}</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-wood-100">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-forest-700 mb-1.5">
+                                ¿Quién duerme aquí?
+                            </label>
+                            <select onchange="assignRoom('${r.id}', this.value)" class="w-full px-3 py-2 rounded-xl border border-wood-200 bg-forest-50/60 text-xs font-semibold text-forest-900 focus:outline-none focus:ring-2 focus:ring-forest-600">
+                                ${!currentInPreset ? `<option value="${r.assignedTo}" selected>📌 ${r.assignedTo}</option>` : ''}
+                                ${assignmentOptions.map(opt => `
+                                    <option value="${opt}" ${r.assignedTo === opt ? 'selected' : ''}>${opt}</option>
+                                `).join('')}
+                            </select>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function assignRoom(roomId, assignedValue) {
+            const room = state.rooms.find(r => r.id === roomId);
+            if (!room) return;
+            room.assignedTo = assignedValue;
+            saveState();
+            showToast(`Habitación "${room.name}" asignada a: ${assignedValue}`);
+        }
+
+        function deleteRoom(roomId) {
+            state.rooms = state.rooms.filter(r => r.id !== roomId);
+            saveState();
+            renderRoomsGrid();
+            lucide.createIcons();
+            showToast('Habitación eliminada del plano');
+        }
+
+        // =========================================================================
+        // RENDERIZADO: PESTAÑA 3 - GASTOS, BOTE COMÚN Y LIQUIDACIÓN
+        // =========================================================================
+        function calculateFinancialSummary() {
+            const totalMembers = getTotalMembers();
+            const numFamilies = state.families.length;
+
+            let totalExpenses = 0;
+            let perPersonPool = 0;
+            let equalPool = 0;
+
+            const paidByFamily = {};
+            state.families.forEach(f => paidByFamily[f.id] = 0);
+
+            state.expenses.forEach(exp => {
+                const amt = parseFloat(exp.amount) || 0;
+                totalExpenses += amt;
+                if (exp.splitType === 'per_person' || exp.splitType === 'weighted') {
+                    perPersonPool += amt;
+                } else {
+                    equalPool += amt;
+                }
+                if (paidByFamily[exp.paidBy] !== undefined) {
+                    paidByFamily[exp.paidBy] += amt;
+                }
+            });
+
+            const costPerPersonFromPool = totalMembers > 0 ? (perPersonPool / totalMembers) : 0;
+            const costPerFamilyFromEqual = numFamilies > 0 ? (equalPool / numFamilies) : 0;
+            const effectiveAveragePerPerson = totalMembers > 0 ? (totalExpenses / totalMembers) : 0;
+            const effectiveAveragePerFamily = numFamilies > 0 ? (totalExpenses / numFamilies) : 0;
+
+            const familyBalances = state.families.map(f => {
+                const members = getFamilyMembers(f);
+                const shouldPay = (members * costPerPersonFromPool) + costPerFamilyFromEqual;
+                const alreadyPaid = paidByFamily[f.id] || 0;
+                // Saldo neto: positivo significa que ha adelantado de más (debe recibir), negativo significa que debe pagar al bote
+                const netBalance = alreadyPaid - shouldPay;
+                return {
+                    ...f,
+                    members,
+                    shouldPay,
+                    alreadyPaid,
+                    netBalance
+                };
+            });
+
+            // Algoritmo Greedy para transferencias mínimas de liquidación
+            const debtors = familyBalances
+                .filter(f => f.netBalance < -0.05)
+                .map(f => ({ id: f.id, name: f.name, amount: Math.abs(f.netBalance) }))
+                .sort((a, b) => b.amount - a.amount);
+
+            const creditors = familyBalances
+                .filter(f => f.netBalance > 0.05)
+                .map(f => ({ id: f.id, name: f.name, amount: f.netBalance }))
+                .sort((a, b) => b.amount - a.amount);
+
+            const settlements = [];
+            let i = 0, j = 0;
+            while (i < debtors.length && j < creditors.length) {
+                const payAmount = Math.min(debtors[i].amount, creditors[j].amount);
+                if (payAmount > 0.05) {
+                    settlements.push({
+                        fromId: debtors[i].id,
+                        fromName: debtors[i].name,
+                        toId: creditors[j].id,
+                        toName: creditors[j].name,
+                        amount: payAmount
+                    });
+                }
+                debtors[i].amount -= payAmount;
+                creditors[j].amount -= payAmount;
+                if (debtors[i].amount < 0.05) i++;
+                if (creditors[j].amount < 0.05) j++;
+            }
+
+            return {
+                totalExpenses,
+                totalMembers,
+                effectiveAveragePerPerson,
+                effectiveAveragePerFamily,
+                familyBalances,
+                settlements
+            };
+        }
+
+        function formatEuro(val) {
+            return val.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+        }
+
+        function renderExpensesTab() {
+            const summary = calculateFinancialSummary();
+
+            // Actualizar Cabecera Global también
+            document.getElementById('header-stat-people').textContent = `${summary.totalMembers} pers. (${state.families.length} fam.)`;
+            document.getElementById('header-stat-total').textContent = formatEuro(summary.totalExpenses);
+
+            // Actualizar KPIs
+            document.getElementById('kpi-total-cost').textContent = formatEuro(summary.totalExpenses);
+            document.getElementById('kpi-total-sub').textContent = `${state.expenses.length} gastos registrados en 2026`;
+
+            document.getElementById('kpi-cost-person').textContent = formatEuro(summary.effectiveAveragePerPerson);
+            document.getElementById('kpi-cost-family').textContent = `Media por familia: ${formatEuro(summary.effectiveAveragePerFamily)}`;
+
+            document.getElementById('kpi-total-people').textContent = `${summary.totalMembers} pers.`;
+            document.getElementById('kpi-total-members').textContent = `En ${state.families.length} unidades familiares`;
+
+            // Tabla de Estado por Familia
+            const tbody = document.getElementById('family-balance-tbody');
+            tbody.innerHTML = summary.familyBalances.map(fb => {
+                const isPositive = fb.netBalance >= -0.05;
+                const badgeClass = Math.abs(fb.netBalance) < 0.05
+                    ? 'bg-gray-100 text-gray-700'
+                    : (isPositive ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-cranberry-100 text-cranberry-700 border border-cranberry-200');
+                const prefix = fb.netBalance > 0.05 ? '+ Recibe ' : (fb.netBalance < -0.05 ? '- Debe ' : 'Saldado ');
+
+                return `
+                    <tr class="hover:bg-wood-50/60 transition">
+                        <td class="py-3.5 pr-2">
+                            <strong class="text-forest-900 block">${fb.name}</strong>
+                            <span class="text-xs text-gray-500">${fb.memberNames || ''}</span>
+                        </td>
+                        <td class="py-3.5 px-2 text-center">
+                            <span class="px-2.5 py-0.5 rounded-md bg-wood-100 text-wood-700 font-bold text-xs">${fb.members} pers.</span>
+                        </td>
+                        <td class="py-3.5 px-2 text-right font-semibold text-gray-800">${formatEuro(fb.shouldPay)}</td>
+                        <td class="py-3.5 px-2 text-right font-semibold text-forest-700">${formatEuro(fb.alreadyPaid)}</td>
+                        <td class="py-3.5 pl-2 text-right">
+                            <span class="inline-block px-2.5 py-1 rounded-xl text-xs font-bold ${badgeClass}">
+                                ${prefix}${formatEuro(Math.abs(fb.netBalance))}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Lista de Liquidación (Quién paga a quién)
+            const settlementContainer = document.getElementById('settlement-list');
+            if (summary.settlements.length === 0) {
+                settlementContainer.innerHTML = `
+                    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold flex items-center gap-2.5">
+                        <i data-lucide="party-popper" class="w-5 h-5 shrink-0"></i>
+                        <span>¡Todas las cuentas están saldadas al céntimo! No hay pagos pendientes entre familias.</span>
+                    </div>
+                `;
+            } else {
+                settlementContainer.innerHTML = summary.settlements.map(s => `
+                    <div class="p-3.5 rounded-2xl bg-white border border-wood-200 shadow-xs flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-xs sm:text-sm">
+                            <span class="font-bold text-cranberry-700">${s.fromName}</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4 text-gray-400 shrink-0"></i>
+                            <span class="font-bold text-forest-800">${s.toName}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <strong class="text-sm sm:text-base font-serif text-forest-900">${formatEuro(s.amount)}</strong>
+                            <button onclick="settleTransfer('${s.fromId}', '${s.toId}', ${s.amount.toFixed(2)})" class="px-2.5 py-1 rounded-lg bg-forest-700 hover:bg-forest-600 text-white text-[11px] font-semibold transition" title="Registrar que este pago ya se ha realizado">
+                                Saldar
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Lista Detallada de Gastos
+            const expList = document.getElementById('expenses-list');
+            expList.innerHTML = state.expenses.map(e => {
+                const payer = state.families.find(f => f.id === e.paidBy);
+                const payerName = payer ? payer.name : 'Familia';
+                const isPerPerson = e.splitType === 'per_person' || e.splitType === 'weighted';
+
+                return `
+                    <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-wood-50/40 px-2 rounded-xl transition">
+                        <div class="flex items-start gap-3">
+                            <div class="w-9 h-9 rounded-xl ${isPerPerson ? 'bg-forest-100 text-forest-700' : 'bg-amber-100 text-wood-700'} flex items-center justify-center shrink-0 mt-0.5">
+                                <i data-lucide="${isPerPerson ? 'users' : 'equal'}" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <strong class="text-sm font-bold text-gray-900">${e.concept}</strong>
+                                    <span class="text-[11px] px-2 py-0.5 rounded-md bg-wood-100 text-wood-700 font-medium">${e.category}</span>
+                                </div>
+                                <div class="text-xs text-gray-500 mt-0.5 flex flex-wrap items-center gap-2">
+                                    <span>Pagado por <strong class="text-forest-800">${payerName}</strong> (${e.date})</span>
+                                    <span>•</span>
+                                    <span class="${isPerPerson ? 'text-forest-700 font-medium' : 'text-wood-600 font-medium'}">
+                                        ${isPerPerson ? `Reparto por persona (${summary.totalMembers} pers.)` : `Equitativo por familia (${state.families.length} fam.)`}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between sm:justify-end gap-3 pl-12 sm:pl-0">
+                            <span class="font-serif text-base font-bold text-forest-900">${formatEuro(e.amount)}</span>
+                            <button onclick="deleteExpense('${e.id}')" class="p-1.5 text-gray-400 hover:text-cranberry-600 rounded-lg hover:bg-cranberry-50 transition" title="Eliminar gasto">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function deleteExpense(expId) {
+            state.expenses = state.expenses.filter(e => e.id !== expId);
+            saveState();
+            renderExpensesTab();
+            showToast('Gasto eliminado y saldos actualizados');
+        }
+
+        function settleTransfer(fromId, toId, amount) {
+            const fromFam = state.families.find(f => f.id === fromId);
+            const toFam = state.families.find(f => f.id === toId);
+            if (!fromFam || !toFam) return;
+
+            // Para saldar una deuda entre dos familias sin alterar el gasto total del viaje,
+            // registramos el ajuste o creamos un gasto compensatorio directo.
+            // La forma más limpia y transparente es añadir el abono a fromFam y descontarlo de toFam:
+            state.expenses.unshift({
+                id: 'exp-' + Date.now(),
+                concept: `Liquidación Bizum (${fromFam.name} → ${toFam.name})`,
+                category: 'Liquidación',
+                amount: parseFloat(amount),
+                paidBy: fromId,
+                splitType: 'equal',
+                date: 'Hoy'
+            });
+            state.expenses.unshift({
+                id: 'exp-adj-' + Date.now(),
+                concept: `Recepción Bizum de ${fromFam.name}`,
+                category: 'Liquidación',
+                amount: -parseFloat(amount),
+                paidBy: toId,
+                splitType: 'equal',
+                date: 'Hoy'
+            });
+
+            saveState();
+            renderExpensesTab();
+            showToast(`Liquidación de ${formatEuro(amount)} registrada correctamente`);
+        }
+
+        function copySettlementText() {
+            const summary = calculateFinancialSummary();
+            if (summary.settlements.length === 0) {
+                showToast('Las cuentas ya están saldadas');
+                return;
+            }
+            const lines = summary.settlements.map(s => `• ${s.fromName} hace Bizum a ${s.toName}: ${formatEuro(s.amount)}`);
+            const text = `🎄 *LIQUIDACIÓN BOTE NAVIDAD RURAL 2026* 🎄\nCoste Total: ${formatEuro(summary.totalExpenses)}\n\n*Transferencias para saldar cuentas:*\n${lines.join('\n')}`;
+            copyTextToClipboard(text, 'Liquidación de Bizums copiada para enviar al grupo');
+        }
+
+        // =========================================================================
+        // RENDERIZADO: PESTAÑA 4 - MENÚS Y LOGÍSTICA
+        // =========================================================================
+        function renderMenusTab() {
+            const mealsContainer = document.getElementById('meals-list');
+            mealsContainer.innerHTML = state.meals.map(m => `
+                <div class="p-4 sm:p-5 rounded-2xl bg-parchment/70 border border-wood-200 flex flex-col gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-cranberry-600 text-white">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5"></i> ${m.day}
+                        </span>
+                        <button onclick="deleteMeal('${m.id}')" class="text-gray-400 hover:text-cranberry-600 p-1" title="Eliminar comida">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-wood-600 block">Plato Principal y Menú</span>
+                        <p class="text-sm font-medium text-gray-800 mt-0.5 leading-relaxed">${m.menu}</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-wood-200/70 text-xs">
+                        <div class="bg-white p-2.5 rounded-xl border border-wood-100 flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-lg bg-amber-100 text-wood-700 flex items-center justify-center shrink-0">
+                                <i data-lucide="chef-hat" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <span class="text-gray-400 block text-[11px]">Encargados de cocinar</span>
+                                <strong class="text-gray-800">${m.cooks}</strong>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-2.5 rounded-xl border border-wood-100 flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <span class="text-gray-400 block text-[11px]">Encargados de fregar y recoger</span>
+                                <strong class="text-gray-800">${m.cleaners}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Rellenar selector de familias en la lista de la compra
+            const famSelect = document.getElementById('shop-item-family');
+            famSelect.innerHTML = `<option value="Todas las familias">👨‍👩‍👧‍👦 Todas las familias</option>` +
+                state.families.map(f => `<option value="${f.name}">📌 ${f.name}</option>`).join('');
+
+            renderShoppingList();
+            lucide.createIcons();
+        }
+
+        function renderShoppingList() {
+            const list = state.shoppingList;
+            const doneCount = list.filter(i => i.done).length;
+            document.getElementById('shopping-progress-badge').textContent = `${doneCount}/${list.length} listos`;
+
+            const filtered = list.filter(item => {
+                if (currentShoppingFilter === 'pending') return !item.done;
+                if (currentShoppingFilter === 'done') return item.done;
+                return true;
+            });
+
+            const container = document.getElementById('shopping-list-container');
+            if (filtered.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-500 text-center py-6">No hay elementos en este filtro.</p>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => `
+                <div class="flex items-center justify-between gap-2.5 p-3 rounded-xl border transition ${item.done ? 'bg-forest-50/50 border-forest-200/60 opacity-70' : 'bg-white border-wood-200'}">
+                    <label class="flex items-start gap-2.5 cursor-pointer flex-1">
+                        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleShoppingItem('${item.id}')" class="mt-0.5 w-4 h-4 rounded text-forest-700 focus:ring-forest-600 cursor-pointer">
+                        <div class="text-xs">
+                            <span class="font-semibold block ${item.done ? 'line-through text-gray-400' : 'text-gray-800'}">${item.text}</span>
+                            <div class="flex items-center gap-2 mt-1 text-[11px] text-gray-500">
+                                <span class="px-1.5 py-0.5 rounded bg-wood-100 text-wood-700">${item.category}</span>
+                                <span>• Encargado: <strong>${item.family}</strong></span>
+                            </div>
+                        </div>
+                    </label>
+                    <button onclick="deleteShoppingItem('${item.id}')" class="text-gray-400 hover:text-cranberry-600 p-1">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function handleAddShoppingItem(e) {
+            e.preventDefault();
+            const textInput = document.getElementById('shop-item-text');
+            const category = document.getElementById('shop-item-category').value;
+            const family = document.getElementById('shop-item-family').value;
+            if (!textInput.value.trim()) return;
+
+            state.shoppingList.unshift({
+                id: 'sh-' + Date.now(),
+                text: textInput.value.trim(),
+                category,
+                family,
+                done: false
+            });
+            textInput.value = '';
+            saveState();
+            renderShoppingList();
+            showToast('Añadido a la lista de logística');
+        }
+
+        function toggleShoppingItem(id) {
+            const item = state.shoppingList.find(i => i.id === id);
+            if (!item) return;
+            item.done = !item.done;
+            saveState();
+            renderShoppingList();
+        }
+
+        function deleteShoppingItem(id) {
+            state.shoppingList = state.shoppingList.filter(i => i.id !== id);
+            saveState();
+            renderShoppingList();
+        }
+
+        function setShoppingFilter(filter) {
+            currentShoppingFilter = filter;
+            ['all', 'pending', 'done'].forEach(f => {
+                const btn = document.getElementById(`shop-filter-${f}`);
+                if (f === filter) {
+                    btn.className = 'px-3 py-1 rounded-lg font-semibold bg-forest-700 text-white';
+                } else {
+                    btn.className = 'px-3 py-1 rounded-lg font-semibold bg-wood-100 text-wood-700 hover:bg-wood-200';
+                }
+            });
+            renderShoppingList();
+        }
+
+        function deleteMeal(mealId) {
+            state.meals = state.meals.filter(m => m.id !== mealId);
+            saveState();
+            renderMenusTab();
+            showToast('Menú eliminado del planificador');
+        }
+
+        // =========================================================================
+        // RENDERIZADO: PESTAÑA 5 - HISTORIAL DE NAVIDADES (AÑOS ANTERIORES)
+        // =========================================================================
+        function renderHistoryTab() {
+            const grid = document.getElementById('history-grid');
+            grid.innerHTML = state.history.map(h => {
+                const stars = Array.from({ length: 5 }, (_, idx) => `
+                    <button onclick="setHistoryRating('${h.id}', ${idx + 1})" class="text-amber-400 hover:scale-110 transition">
+                        <i data-lucide="star" class="w-4 h-4 ${idx < h.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}"></i>
+                    </button>
+                `).join('');
+
+                return `
+                    <div class="rounded-3xl overflow-hidden bg-white border border-wood-200 shadow-sm flex flex-col justify-between group">
+                        <div>
+                            <div class="relative h-48 bg-gray-900 overflow-hidden">
+                                <img src="${h.photo}" alt="${h.houseName}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.src='https://placehold.co/800x500/1b4332/fdfbf7?text=Recuerdo+Navidad'">
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20"></div>
+                                <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold bg-cranberry-600 text-white shadow">
+                                    🎄 ${h.year}
+                                </span>
+                                <button onclick="deleteHistoryItem('${h.id}')" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 hover:bg-cranberry-600 text-white flex items-center justify-center transition" title="Eliminar del historial">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <div class="absolute bottom-3 left-3 right-3 text-white">
+                                    <h4 class="font-serif text-lg font-bold leading-tight">${h.houseName}</h4>
+                                    <p class="text-xs text-amber-200 flex items-center gap-1 mt-0.5">
+                                        <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${h.location}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="p-5">
+                                <div class="flex items-center justify-between pb-3 border-b border-wood-100">
+                                    <div class="flex items-center gap-1" title="Haz clic para cambiar valoración">${stars}</div>
+                                    <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-forest-50 text-forest-700 border border-forest-200">
+                                        ¿Repetiríamos?: ${h.repeat}
+                                    </span>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2 my-3 bg-wood-50 p-3 rounded-xl text-xs">
+                                    <div>
+                                        <span class="text-gray-500 block">Coste Total Viaje</span>
+                                        <strong class="text-sm text-forest-900">${h.totalCost.toLocaleString('es-ES')} €</strong>
+                                    </div>
+                                    <div>
+                                        <span class="text-gray-500 block">Media por Familia</span>
+                                        <strong class="text-sm text-wood-700">${h.avgPerFamily.toLocaleString('es-ES')} € / fam.</strong>
+                                    </div>
+                                </div>
+
+                                <p class="text-xs text-gray-600 leading-relaxed mt-2">${h.notes}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function setHistoryRating(histId, rating) {
+            const item = state.history.find(h => h.id === histId);
+            if (!item) return;
+            item.rating = rating;
+            saveState();
+            renderHistoryTab();
+            showToast(`Valoración de ${item.year} actualizada a ${rating} estrellas`);
+        }
+
+        function deleteHistoryItem(histId) {
+            state.history = state.history.filter(h => h.id !== histId);
+            saveState();
+            renderHistoryTab();
+            showToast('Registro eliminado del archivo histórico');
+        }
+
+        function archiveCurrentYear() {
+            const summary = calculateFinancialSummary();
+            const avgFam = state.families.length > 0 ? Math.round(summary.totalExpenses / state.families.length) : 0;
+            const existingIdx = state.history.findIndex(h => h.year === 'Navidad 2026');
+            const newRecord = {
+                id: 'hist-2026',
+                year: 'Navidad 2026',
+                houseName: state.house.name,
+                location: state.house.location,
+                photo: state.house.photos[0]?.url || 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=900&q=80',
+                totalCost: Math.round(summary.totalExpenses),
+                avgPerFamily: avgFam,
+                rating: 5,
+                repeat: '¡Sí, gran elección!',
+                notes: `Edición 2026 archivada con ${state.families.length} familias (${summary.totalMembers} personas) y ${state.rooms.length} habitaciones asignadas.`
+            };
+
+            if (existingIdx >= 0) {
+                state.history[existingIdx] = newRecord;
+            } else {
+                state.history.unshift(newRecord);
+            }
+            saveState();
+            renderHistoryTab();
+            showToast('¡Edición Navidad 2026 guardada en el archivo histórico!');
+        }
+
+        // =========================================================================
+        // MODALES DE FORMULARIO Y GESTIÓN
+        // =========================================================================
+        function openModal(htmlContent) {
+            const backdrop = document.getElementById('modal-backdrop');
+            const content = document.getElementById('modal-content');
+            content.innerHTML = htmlContent;
+            backdrop.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('modal-backdrop').classList.add('hidden');
+        }
+
+        // 1. Modal Editar Ficha de la Casa
+        function openEditHouseModal() {
+            const h = state.house;
+            openModal(`
+                <div class="flex items-center justify-between pb-3 border-b border-wood-200">
+                    <h3 class="font-serif text-xl font-bold text-forest-900">Editar Ficha de la Casa 2026</h3>
+                    <button onclick="closeModal()" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="saveHouseDetails(event)" class="space-y-3 mt-4 text-xs sm:text-sm">
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Nombre de la Casa Rural</label>
+                        <input id="edit-h-name" type="text" required value="${h.name}" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Ubicación</label>
+                            <input id="edit-h-loc" type="text" required value="${h.location}" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Fechas Estancia</label>
+                            <input id="edit-h-dates" type="text" required value="${h.dates}" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Precio Total (€)</label>
+                            <input id="edit-h-price" type="number" required value="${h.totalPrice}" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Fianza (€)</label>
+                            <input id="edit-h-deposit" type="number" required value="${h.depositAmount}" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Check-in / Check-out</label>
+                            <input id="edit-h-checkin" type="text" value="${h.checkinOut}" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Clave WiFi</label>
+                            <input id="edit-h-wifi" type="text" value="${h.wifiPass}" class="w-full px-3 py-2 rounded-xl border border-wood-200 font-mono">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Normas Leña</label>
+                            <input id="edit-h-fire" type="text" value="${h.firewood}" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Propietario y Teléfono</label>
+                            <input id="edit-h-owner" type="text" value="${h.ownerName}" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-wood-100">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-forest-700 text-white font-semibold">Guardar Cambios</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveHouseDetails(e) {
+            e.preventDefault();
+            state.house.name = document.getElementById('edit-h-name').value.trim();
+            state.house.location = document.getElementById('edit-h-loc').value.trim();
+            state.house.dates = document.getElementById('edit-h-dates').value.trim();
+            state.house.totalPrice = parseFloat(document.getElementById('edit-h-price').value) || 0;
+            state.house.depositAmount = parseFloat(document.getElementById('edit-h-deposit').value) || 0;
+            state.house.checkinOut = document.getElementById('edit-h-checkin').value.trim();
+            state.house.wifiPass = document.getElementById('edit-h-wifi').value.trim();
+            state.house.firewood = document.getElementById('edit-h-fire').value.trim();
+            state.house.ownerName = document.getElementById('edit-h-owner').value.trim();
+            saveState();
+            closeModal();
+            renderHouseTab();
+            lucide.createIcons();
+            showToast('Ficha de la casa actualizada');
+        }
+
+        // 2. Modal Añadir Foto a la Galería (URL o Archivo Local)
+        function openAddPhotoModal() {
+            openModal(`
+                <div class="flex items-center justify-between pb-3 border-b border-wood-200">
+                    <h3 class="font-serif text-xl font-bold text-forest-900">Añadir Foto de la Casa</h3>
+                    <button onclick="closeModal()" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="saveNewPhoto(event)" class="space-y-3.5 mt-4 text-xs sm:text-sm">
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Subir desde tu dispositivo (Opcional)</label>
+                        <input id="photo-file-input" type="file" accept="image/*" class="w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-wood-100 file:text-wood-700 hover:file:bg-wood-200">
+                    </div>
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">O pegar enlace URL de la imagen</label>
+                        <input id="photo-url-input" type="url" placeholder="https://images.unsplash.com/..." class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                    </div>
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Estancia / Etiqueta</label>
+                        <input id="photo-tag-input" type="text" required placeholder="Ej. Buhardilla, Comedor, Vistas..." class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                    </div>
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Descripción breve</label>
+                        <input id="photo-caption-input" type="text" required placeholder="Ej. Mesa larga preparada para la cena de Nochebuena" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-wood-100">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-forest-700 text-white font-semibold">Añadir a la Galería</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveNewPhoto(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('photo-file-input');
+            const urlInput = document.getElementById('photo-url-input').value.trim();
+            const tag = document.getElementById('photo-tag-input').value.trim();
+            const caption = document.getElementById('photo-caption-input').value.trim();
+
+            const pushPhoto = (finalUrl) => {
+                state.house.photos.push({ url: finalUrl, tag, caption });
+                currentPhotoIndex = state.house.photos.length - 1;
+                saveState();
+                closeModal();
+                renderGallery();
+                showToast('Nueva imagen añadida a la galería de la casa');
+            };
+
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    pushPhoto(evt.target.result);
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            } else if (urlInput) {
+                pushPhoto(urlInput);
+            } else {
+                pushPhoto('https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80');
+            }
+        }
+
+        // 3. Modal Proponer Casa Candidata
+        function openCandidateModal() {
+            openModal(`
+                <div class="flex items-center justify-between pb-3 border-b border-wood-200">
+                    <h3 class="font-serif text-xl font-bold text-forest-900">Proponer Casa Candidata</h3>
+                    <button onclick="closeModal()" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="saveNewCandidate(event)" class="space-y-3 mt-4 text-xs sm:text-sm">
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Nombre del Alojamiento</label>
+                        <input id="cand-name" type="text" required placeholder="Ej. Casa Rural El Hayedo" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Zona / Provincia</label>
+                            <input id="cand-loc" type="text" required placeholder="Ej. Ezcaray, La Rioja" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Precio Total (€)</label>
+                            <input id="cand-price" type="number" required placeholder="2100" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Capacidad (Plazas)</label>
+                            <input id="cand-cap" type="number" required value="14" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Enlace Web (EscapadaRural/Airbnb)</label>
+                            <input id="cand-link" type="url" value="https://www.escapadarural.com" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Puntos fuertes y notas</label>
+                        <textarea id="cand-pros" rows="2" required placeholder="Ej. Tiene horno de leña, sala de juegos y acepta mascotas..." class="w-full px-3 py-2 rounded-xl border border-wood-200"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-wood-100">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-forest-700 text-white font-semibold">Añadir a Votación</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveNewCandidate(e) {
+            e.preventDefault();
+            state.candidates.push({
+                id: 'cand-' + Date.now(),
+                name: document.getElementById('cand-name').value.trim(),
+                location: document.getElementById('cand-loc').value.trim(),
+                price: parseFloat(document.getElementById('cand-price').value) || 0,
+                capacity: parseInt(document.getElementById('cand-cap').value) || 12,
+                link: document.getElementById('cand-link').value.trim() || 'https://www.escapadarural.com',
+                pros: document.getElementById('cand-pros').value.trim(),
+                votes: [state.families[0]?.id].filter(Boolean),
+                selected: false
+            });
+            saveState();
+            closeModal();
+            renderCandidates();
+            showToast('Nueva casa candidata añadida al comparador');
+        }
+
+        // 4. Modal Añadir Familia
+        function openFamilyModal() {
+            openModal(`
+                <div class="flex items-center justify-between pb-3 border-b border-wood-200">
+                    <h3 class="font-serif text-xl font-bold text-forest-900">Añadir Unidad Familiar</h3>
+                    <button onclick="closeModal()" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="saveNewFamily(event)" class="space-y-3 mt-4 text-xs sm:text-sm">
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Nombre de la Familia o Pareja</label>
+                        <input id="fam-name" type="text" required placeholder="Ej. Familia Navarro" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                    </div>
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Número de Integrantes (Personas)</label>
+                        <input id="fam-members-count" type="number" min="1" required value="3" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                    </div>
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Nombres de los integrantes</label>
+                        <input id="fam-members" type="text" required placeholder="Ej. Roberto, Ana y Hugo" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-wood-100">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-forest-700 text-white font-semibold">Guardar Familia</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveNewFamily(e) {
+            e.preventDefault();
+            state.families.push({
+                id: 'fam-' + Date.now(),
+                name: document.getElementById('fam-name').value.trim(),
+                members: parseInt(document.getElementById('fam-members-count').value) || 1,
+                memberNames: document.getElementById('fam-members').value.trim(),
+                color: 'forest'
+            });
+            saveState();
+            closeModal();
+            renderAll();
+            showToast('Nueva unidad familiar incorporada al censo');
+        }
+
+        // 5. Modal Añadir Habitación
+        function openRoomModal() {
+            openModal(`
+                <div class="flex items-center justify-between pb-3 border-b border-wood-200">
+                    <h3 class="font-serif text-xl font-bold text-forest-900">Añadir Habitación de la Casa</h3>
+                    <button onclick="closeModal()" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="saveNewRoom(event)" class="space-y-3 mt-4 text-xs sm:text-sm">
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Nombre del Dormitorio</label>
+                        <input id="room-name" type="text" required placeholder="Ej. Habitación Buhardilla Sur" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Planta / Ubicación</label>
+                            <input id="room-floor" type="text" required value="Planta 1ª" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Capacidad (Plazas)</label>
+                            <input id="room-cap" type="number" min="1" required value="2" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Tipo de Camas</label>
+                        <input id="room-beds" type="text" required placeholder="Ej. 2 Camas individuales de 90cm" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                    </div>
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Tipo de Baño</label>
+                        <select id="room-bath" class="w-full px-3 py-2 rounded-xl border border-wood-200 bg-white">
+                            <option value="Baño privado en suite">🚿 Baño privado en suite</option>
+                            <option value="Baño compartido en pasillo">🛁 Baño compartido en pasillo</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Notas adicionales</label>
+                        <input id="room-notes" type="text" placeholder="Ej. Vistas al jardín, ideal para niños..." class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-wood-100">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-forest-700 text-white font-semibold">Añadir Habitación</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveNewRoom(e) {
+            e.preventDefault();
+            state.rooms.push({
+                id: 'room-' + Date.now(),
+                name: document.getElementById('room-name').value.trim(),
+                floor: document.getElementById('room-floor').value.trim(),
+                capacity: parseInt(document.getElementById('room-cap').value) || 2,
+                beds: document.getElementById('room-beds').value.trim(),
+                bathroom: document.getElementById('room-bath').value,
+                assignedTo: 'Sin asignar todavía',
+                notes: document.getElementById('room-notes').value.trim()
+            });
+            saveState();
+            closeModal();
+            renderRoomsGrid();
+            lucide.createIcons();
+            showToast('Nueva habitación añadida al plano de la casa');
+        }
+
+        // 6. Modal Añadir Gasto
+        function openExpenseModal() {
+            const famOptions = state.families.map(f => `<option value="${f.id}">${f.name} (${getFamilyMembers(f)} pers.)</option>`).join('');
+            openModal(`
+                <div class="flex items-center justify-between pb-3 border-b border-wood-200">
+                    <h3 class="font-serif text-xl font-bold text-forest-900">Registrar Nuevo Gasto</h3>
+                    <button onclick="closeModal()" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="saveNewExpense(event)" class="space-y-3.5 mt-4 text-xs sm:text-sm">
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Concepto del Gasto</label>
+                        <input id="exp-concept" type="text" required placeholder="Ej. Compra Mercadona, Cordero, Leña, Panadería..." class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Importe (€)</label>
+                            <input id="exp-amount" type="number" step="0.01" min="0.01" required placeholder="125.50" class="w-full px-3 py-2 rounded-xl border border-wood-200 font-bold">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Categoría</label>
+                            <select id="exp-category" class="w-full px-3 py-2 rounded-xl border border-wood-200 bg-white">
+                                <option value="Supermercado">🛒 Supermercado</option>
+                                <option value="Comida">🥩 Comida y Asado</option>
+                                <option value="Bebidas">🍷 Bebidas y Bodega</option>
+                                <option value="Alojamiento">🏡 Alojamiento / Fianza</option>
+                                <option value="Logística">🔥 Leña y Logística</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">¿Qué familia lo ha pagado / adelantado?</label>
+                        <select id="exp-paidby" class="w-full px-3 py-2 rounded-xl border border-wood-200 bg-white">
+                            ${famOptions}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Tipo de Reparto entre Familias</label>
+                        <select id="exp-splittype" class="w-full px-3 py-2 rounded-xl border border-wood-200 bg-forest-50 font-semibold text-forest-900">
+                            <option value="per_person">👥 Por persona (proporcional a los integrantes de cada familia)</option>
+                            <option value="equal">🤝 Equitativo por familia (a partes iguales por unidad familiar)</option>
+                        </select>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-wood-100">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-forest-700 text-white font-semibold">Añadir y Recalcular Bote</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveNewExpense(e) {
+            e.preventDefault();
+            const today = new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+            state.expenses.unshift({
+                id: 'exp-' + Date.now(),
+                concept: document.getElementById('exp-concept').value.trim(),
+                amount: parseFloat(document.getElementById('exp-amount').value) || 0,
+                category: document.getElementById('exp-category').value,
+                paidBy: document.getElementById('exp-paidby').value,
+                splitType: document.getElementById('exp-splittype').value,
+                date: today
+            });
+            saveState();
+            closeModal();
+            renderExpensesTab();
+            showToast('Gasto registrado y liquidación recalculada');
+        }
+
+        // 7. Modal Añadir Menú Navideño
+        function openMealModal() {
+            openModal(`
+                <div class="flex items-center justify-between pb-3 border-b border-wood-200">
+                    <h3 class="font-serif text-xl font-bold text-forest-900">Añadir Comida o Cena al Planificador</h3>
+                    <button onclick="closeModal()" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="saveNewMeal(event)" class="space-y-3 mt-4 text-xs sm:text-sm">
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Día y Momento</label>
+                        <input id="meal-day" type="text" required placeholder="Ej. 27 Dic • Cena de Despedida" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                    </div>
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Menú / Platos Principales</label>
+                        <textarea id="meal-menu" rows="2" required placeholder="Ej. Picoteo de sobras navideñas, tortillas variadas y postres..." class="w-full px-3 py-2 rounded-xl border border-wood-200"></textarea>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Encargados de Cocinar</label>
+                            <input id="meal-cooks" type="text" required placeholder="Ej. Familia Ruiz" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Encargados de Fregar/Recoger</label>
+                            <input id="meal-cleaners" type="text" required placeholder="Ej. Familia García" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-wood-100">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-forest-700 text-white font-semibold">Guardar Menú</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveNewMeal(e) {
+            e.preventDefault();
+            state.meals.push({
+                id: 'meal-' + Date.now(),
+                day: document.getElementById('meal-day').value.trim(),
+                menu: document.getElementById('meal-menu').value.trim(),
+                cooks: document.getElementById('meal-cooks').value.trim(),
+                cleaners: document.getElementById('meal-cleaners').value.trim()
+            });
+            saveState();
+            closeModal();
+            renderMenusTab();
+            showToast('Nuevo menú añadido a la planificación');
+        }
+
+        // 8. Modal Añadir Año al Historial
+        function openHistoryModal() {
+            openModal(`
+                <div class="flex items-center justify-between pb-3 border-b border-wood-200">
+                    <h3 class="font-serif text-xl font-bold text-forest-900">Añadir Navidad Pasada al Historial</h3>
+                    <button onclick="closeModal()" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="saveNewHistory(event)" class="space-y-3 mt-4 text-xs sm:text-sm">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Edición / Año</label>
+                            <input id="hist-year" type="text" required placeholder="Ej. Navidad 2022" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Valoración (1-5 ⭐)</label>
+                            <select id="hist-rating" class="w-full px-3 py-2 rounded-xl border border-wood-200 bg-white">
+                                <option value="5">⭐⭐⭐⭐⭐ (5 - Inolvidable)</option>
+                                <option value="4">⭐⭐⭐⭐ (4 - Muy buena)</option>
+                                <option value="3">⭐⭐⭐ (3 - Correcta)</option>
+                                <option value="2">⭐⭐ (2 - Regular)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Nombre de la Casa Rural</label>
+                        <input id="hist-name" type="text" required placeholder="Ej. Cortijo Los Olivos" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Pueblo y Provincia</label>
+                            <input id="hist-loc" type="text" required placeholder="Ej. Cazorla, Jaén" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">Coste Total del Grupo (€)</label>
+                            <input id="hist-cost" type="number" required placeholder="2400" class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">¿Repetiríamos?</label>
+                            <select id="hist-repeat" class="w-full px-3 py-2 rounded-xl border border-wood-200 bg-white">
+                                <option value="¡Sí, sin dudarlo!">¡Sí, sin dudarlo!</option>
+                                <option value="Quizás en otra época">Quizás en otra época</option>
+                                <option value="No, mejor probar otra">No, mejor probar otra</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="font-semibold text-gray-700 block mb-1">URL Foto Recuerdo (Opcional)</label>
+                            <input id="hist-photo" type="url" placeholder="https://images.unsplash.com/..." class="w-full px-3 py-2 rounded-xl border border-wood-200">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-gray-700 block mb-1">Lo mejor y lo peor de aquel año</label>
+                        <textarea id="hist-notes" rows="2" required placeholder="Ej. Lo mejor: La chimenea y las rutas. Lo peor: Hizo mucho frío..." class="w-full px-3 py-2 rounded-xl border border-wood-200"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-wood-100">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-semibold">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-forest-700 text-white font-semibold">Guardar en Archivo</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveNewHistory(e) {
+            e.preventDefault();
+            const totalCost = parseFloat(document.getElementById('hist-cost').value) || 2400;
+            const numFams = state.families.length || 4;
+            state.history.push({
+                id: 'hist-' + Date.now(),
+                year: document.getElementById('hist-year').value.trim(),
+                houseName: document.getElementById('hist-name').value.trim(),
+                location: document.getElementById('hist-loc').value.trim(),
+                photo: document.getElementById('hist-photo').value.trim() || 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=900&q=80',
+                totalCost,
+                avgPerFamily: Math.round(totalCost / numFams),
+                rating: parseInt(document.getElementById('hist-rating').value) || 5,
+                repeat: document.getElementById('hist-repeat').value,
+                notes: document.getElementById('hist-notes').value.trim()
+            });
+            saveState();
+            closeModal();
+            renderHistoryTab();
+            showToast('Recuerdo navideño añadido al historial');
+        }
+
+        // 9. Modal Confirmar Restaurar Datos Demo (Sin usar confirm())
+        function openResetModal() {
+            openModal(`
+                <div class="text-center space-y-3 py-2">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-wood-700 flex items-center justify-center mx-auto">
+                        <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-serif text-xl font-bold text-forest-900">¿Restaurar datos originales de ejemplo?</h3>
+                    <p class="text-xs sm:text-sm text-gray-600">Se restablecerán la Masía El Bosque Encantado, las 4 familias, las habitaciones, los gastos y el historial precargado.</p>
+                    <div class="flex justify-center gap-3 pt-4">
+                        <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-semibold">Cancelar</button>
+                        <button onclick="confirmResetData()" class="px-4 py-2.5 rounded-xl bg-cranberry-600 hover:bg-cranberry-700 text-white text-xs sm:text-sm font-semibold">Sí, restaurar demo</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function confirmResetData() {
+            state = getInitialData();
+            saveState(state);
+            closeModal();
+            renderAll();
+            showToast('Datos originales de demostración restaurados');
+        }
+
+        // Resumen completo para compartir en el grupo de WhatsApp
+        function copyWhatsAppSummary() {
+            const summary = calculateFinancialSummary();
+            const roomsText = state.rooms.map(r => `• ${r.name}: ${r.assignedTo}`).join('\n');
+            const settlementsText = summary.settlements.length > 0
+                ? summary.settlements.map(s => `• ${s.fromName} → ${s.toName}: ${formatEuro(s.amount)}`).join('\n')
+                : '• ¡Cuentas saldadas!';
+
+            const msg = `🎄 *RESUMEN NAVIDAD RURAL 2026* 🎄\n` +
+                `🏡 *Casa:* ${state.house.name} (${state.house.location})\n` +
+                `📅 *Fechas:* ${state.house.dates}\n` +
+                `🔑 *WiFi:* ${state.house.wifiPass}\n\n` +
+                `🛏️ *REPARTO DE HABITACIONES:*\n${roomsText}\n\n` +
+                `💰 *ESTADO DEL BOTE (${formatEuro(summary.totalExpenses)}):*\n${settlementsText}`;
+
+            copyTextToClipboard(msg, 'Resumen completo copiado para pegar en WhatsApp');
+        }
+
+        // =========================================================================
+        // INICIALIZACIÓN GLOBAL
+        // =========================================================================
+        function renderAll() {
+            renderHouseTab();
+            renderFamiliesTab();
+            renderExpensesTab();
+            renderMenusTab();
+            renderHistoryTab();
+            lucide.createIcons();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderAll();
+        });
+    </script>
+</body>
+</html>
